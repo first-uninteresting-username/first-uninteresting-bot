@@ -1,0 +1,9 @@
+[project]
+name = "first-uninteresting-bot"
+version = "0.1.0"
+description = "A Slack bot that welcomes people who join a channel."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "slack-bolt>=1.30.0",
+]
