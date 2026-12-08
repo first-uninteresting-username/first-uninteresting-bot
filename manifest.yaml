@@ -1,6 +1,6 @@
 display_information:
   name: first-uninteresting-bot
-  description: Welcomes people who join and adds them to a ping group.
+  description: Welcomes people who join and invites them to a ping group.
 features:
   bot_user:
     display_name: first-uninteresting-bot
@@ -12,11 +12,13 @@ oauth_config:
       - chat:write # post the greeting
       - users:read # tell people apart from bots
       - usergroups:read # see who is already in the ping group
-      - usergroups:write # add channel members to the ping group
+      - usergroups:write # add people who click Join to the ping group
 settings:
   event_subscriptions:
     bot_events:
       - member_joined_channel
+  interactivity:
+    is_enabled: true # the Join button
   socket_mode_enabled: true
   org_deploy_enabled: false
   token_rotation_enabled: false
