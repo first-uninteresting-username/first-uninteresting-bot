@@ -4,6 +4,10 @@ A Slack bot that welcomes people who join a channel:
 
 > welcome @someone to #channel, @operator personal channel.
 
+It also adds everyone in those channels to a Slack user group, so they can be
+pinged together: all current members when it starts, and each person who joins,
+who then sees "you have been added to <group> for pings".
+
 It uses [Bolt for Python](https://github.com/slackapi/bolt-python) in Socket Mode,
 so it only makes outbound connections and needs no public URL.
 
@@ -24,6 +28,7 @@ so it only makes outbound connections and needs no public URL.
 | `SLACK_APP_TOKEN`     | App-level token (`xapp-…`), secret             |
 | `WELCOME_CHANNEL_IDS` | Comma-separated channel IDs to greet in        |
 | `OPERATOR_USER_ID`    | User ID mentioned as the channel's owner       |
+| `PING_GROUP_ID`       | User group ID (`S…`) to add channel members to |
 
 ## Run
 
