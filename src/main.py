@@ -40,13 +40,20 @@ def invite_blocks(user_id: str | None, group_id: str, group_name: str) -> list[d
         {
             "type": "section",
             "text": {"type": "mrkdwn", "text": invite_text(user_id, group_name)},
-            "accessory": {
-                "type": "button",
-                "action_id": JOIN_ACTION,
-                "text": {"type": "plain_text", "text": "Join"},
-                "value": group_id,
-            },
-        }
+        },
+        # A row of its own keeps the button under the text, not off to the right.
+        {
+            "type": "actions",
+            "elements": [
+                {
+                    "type": "button",
+                    "action_id": JOIN_ACTION,
+                    "style": "primary",
+                    "text": {"type": "plain_text", "text": f"Join {group_name}"},
+                    "value": group_id,
+                }
+            ],
+        },
     ]
 
 
