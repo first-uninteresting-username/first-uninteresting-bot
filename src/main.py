@@ -19,15 +19,25 @@ def welcome_message(user_id: str, channel_id: str, operator_id: str) -> str:
 JOIN_ACTION = "join_ping_group"
 
 
-def joined_message(group_id: str) -> str:
-    return f"you have been added to {group_id} for pings"
+def joined_message(group_name: str) -> str:
+    return f"you have been added to {group_name} for pings"
 
 
-def invite_blocks(user_id: str, group_id: str) -> list[dict]:
+def invite_text(user_id: str, group_name: str) -> str:
+    return f"<@{user_id}>, want to be pinged? Join {group_name}."
+
+
+def group_name(client: WebClient, group_id: str) -> str:
+    """The group's @handle as plain text: a real mention would ping the whole group."""
+    groups = client.usergroups_list()["usergroups"]
+    return "@" + next(g["handle"] for g in groups if g["id"] == group_id)
+
+
+def invite_blocks(user_id: str, group_id: str, group_name: str) -> list[dict]:
     return [
         {
             "type": "section",
-            "text": {"type": "mrkdwn", "text": f"<@{user_id}>, want to be pinged? Join {group_id}."},
+            "text": {"type": "mrkdwn", "text": invite_text(user_id, group_name)},
             "accessory": {
                 "type": "button",
                 "action_id": JOIN_ACTION,
@@ -57,6 +67,7 @@ def greet(
     channel_ids: frozenset[str],
     operator_id: str,
     group_id: str,
+    group_name: str,
 ) -> None:
     channel_id, user_id = event["channel"], event["user"]
     if channel_id not in channel_ids:
@@ -70,16 +81,16 @@ def greet(
     )
     client.chat_postMessage(
         channel=channel_id,
-        text=f"<@{user_id}>, want to be pinged? Join {group_id}.",
-        blocks=invite_blocks(user_id, group_id),
+        text=invite_text(user_id, group_name),
+        blocks=invite_blocks(user_id, group_id, group_name),
     )
     logger.info("greeted and invited %s in %s", user_id, channel_id)
 
 
-def join(client: WebClient, channel_id: str, user_id: str, group_id: str) -> None:
+def join(client: WebClient, channel_id: str, user_id: str, group_id: str, group_name: str) -> None:
     """Adds whoever clicked Join and tells only them."""
     add_to_group(client, group_id, user_id)
-    client.chat_postEphemeral(channel=channel_id, user=user_id, text=joined_message(group_id))
+    client.chat_postEphemeral(channel=channel_id, user=user_id, text=joined_message(group_name))
 
 
 def main() -> None:
@@ -90,15 +101,16 @@ def main() -> None:
     operator_id = os.environ["OPERATOR_USER_ID"]
     group_id = os.environ["PING_GROUP_ID"]
     app = App(token=os.environ["SLACK_BOT_TOKEN"])
+    name = group_name(app.client, group_id)
 
     @app.event("member_joined_channel")
     def on_join(event: dict[str, str], client: WebClient) -> None:
-        greet(event, client, channel_ids, operator_id, group_id)
+        greet(event, client, channel_ids, operator_id, group_id, name)
 
     @app.action(JOIN_ACTION)
     def on_join_click(ack: Ack, body: dict, client: WebClient) -> None:
         ack()
-        join(client, body["channel"]["id"], body["user"]["id"], group_id)
+        join(client, body["channel"]["id"], body["user"]["id"], group_id, name)
 
     # Python as PID 1 ignores SIGTERM unless told otherwise.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
