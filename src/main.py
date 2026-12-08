@@ -17,14 +17,16 @@ def welcome_message(user_id: str, channel_id: str, operator_id: str) -> str:
 
 
 JOIN_ACTION = "join_ping_group"
+INVITE_COMMAND = "/ping-invite"
 
 
 def joined_message(group_name: str) -> str:
     return f"you have been added to {group_name} for pings"
 
 
-def invite_text(user_id: str, group_name: str) -> str:
-    return f"<@{user_id}>, want to be pinged? Join {group_name}."
+def invite_text(user_id: str | None, group_name: str) -> str:
+    who = f"<@{user_id}>, want" if user_id else "Want"
+    return f"{who} to be pinged? Join {group_name}."
 
 
 def group_name(client: WebClient, group_id: str) -> str:
@@ -33,7 +35,7 @@ def group_name(client: WebClient, group_id: str) -> str:
     return "@" + next(g["handle"] for g in groups if g["id"] == group_id)
 
 
-def invite_blocks(user_id: str, group_id: str, group_name: str) -> list[dict]:
+def invite_blocks(user_id: str | None, group_id: str, group_name: str) -> list[dict]:
     return [
         {
             "type": "section",
@@ -79,12 +81,19 @@ def greet(
         channel=channel_id,
         text=welcome_message(user_id, channel_id, operator_id),
     )
+    post_invite(client, channel_id, user_id, group_id, group_name)
+    logger.info("greeted and invited %s in %s", user_id, channel_id)
+
+
+def post_invite(
+    client: WebClient, channel_id: str, user_id: str | None, group_id: str, group_name: str
+) -> None:
+    """Posts a Join button; user_id names who it is for, None means everyone."""
     client.chat_postMessage(
         channel=channel_id,
         text=invite_text(user_id, group_name),
         blocks=invite_blocks(user_id, group_id, group_name),
     )
-    logger.info("greeted and invited %s in %s", user_id, channel_id)
 
 
 def join(client: WebClient, channel_id: str, user_id: str, group_id: str, group_name: str) -> None:
@@ -111,6 +120,15 @@ def main() -> None:
     def on_join_click(ack: Ack, body: dict, client: WebClient) -> None:
         ack()
         join(client, body["channel"]["id"], body["user"]["id"], group_id, name)
+
+    @app.command(INVITE_COMMAND)
+    def on_invite_command(ack: Ack, command: dict, client: WebClient) -> None:
+        # Only the operator, so the channel cannot be flooded with invites.
+        if command["user_id"] != operator_id:
+            ack(f"Only <@{operator_id}> can post invites.")
+            return
+        ack()
+        post_invite(client, command["channel_id"], None, group_id, name)
 
     # Python as PID 1 ignores SIGTERM unless told otherwise.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))

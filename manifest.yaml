@@ -5,11 +5,16 @@ features:
   bot_user:
     display_name: first-uninteresting-bot
     always_online: true
+  slash_commands:
+    - command: /ping-invite
+      description: Post a Join button for the ping group in this channel
+      should_escape: false
 oauth_config:
   scopes:
     bot:
       - channels:read # receive member_joined_channel in public channels
       - chat:write # post the greeting
+      - commands # the /ping-invite command
       - users:read # tell people apart from bots
       - usergroups:read # see who is already in the ping group
       - usergroups:write # add people who click Join to the ping group

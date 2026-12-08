@@ -7,6 +7,7 @@ A Slack bot that welcomes people who join a channel:
 It also invites each person who joins to a Slack user group, so they can be
 pinged together: a Join button adds whoever clicks it and tells them
 "you have been added to <group> for pings".
+The operator can post an invite for everyone with `/ping-invite`.
 
 It uses [Bolt for Python](https://github.com/slackapi/bolt-python) in Socket Mode,
 so it only makes outbound connections and needs no public URL.
